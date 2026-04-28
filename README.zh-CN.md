@@ -56,6 +56,7 @@ scripts/copy-cursor.sh /path/to/target-project --dry-run
 - **Step Checkpoint（步骤检查点）**：当计划存在时，在编辑后提醒补齐“验收证据 + 回滚点 + 最小测试集”。
 - **Shell Safety（命令安全提醒）**：对高风险/改状态命令（如装依赖、force push、`rm -rf`）弹出确认。
 - **Session Start（会话开始提示）**：会话开始时输出一段快速工作流提示。
+- **Commit Skill Injector（提交技能注入）**：当用户提到“提交代码 / commit code”等关键词时，自动注入提示，要求遵循 `./.cursor/skills/git-commit/SKILL.md` 的提交流程。
 
 说明：
 - 这些 hooks **尽量轻量、默认不强制阻断**（以 ask-to-proceed 为主）。

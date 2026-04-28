@@ -29,6 +29,14 @@
         "timeout": 5,
         "failClosed": false
       }
+    ],
+    "beforeSubmitPrompt": [
+      {
+        "command": ".cursor/hooks/commit-skill-injector.py",
+        "matcher": "UserPromptSubmit",
+        "timeout": 5,
+        "failClosed": false
+      }
     ]
   }
 }

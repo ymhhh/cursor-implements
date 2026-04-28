@@ -50,6 +50,7 @@ This repo includes project-level hooks in `.cursor/hooks.json` to make the workf
 - **Step Checkpoint** (`postToolUse` after edits): when a plan exists, reminds to capture acceptance evidence + rollback notes + run minimal tests.
 - **Shell Safety** (`beforeShellExecution` on risky commands): asks confirmation for destructive/state-changing commands (e.g. dependency installs, force push).
 - **Session Start** (`sessionStart`): prints a short workflow quickstart.
+- **Commit Skill Injector** (`beforeSubmitPrompt`): when the user says “commit code” / “提交代码”, injects a note to follow `./.cursor/skills/git-commit/SKILL.md`.
 
 Notes:
 - Hooks are designed to be **lightweight and mostly non-blocking** (ask-to-proceed).
