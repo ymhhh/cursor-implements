@@ -1,0 +1,95 @@
+## cursor-implements
+
+这是一个用于“vibe coding / agentic coding”工作流的 Cursor 基础仓库，内置一组角色规则（`.cursor/rules/`），把协作过程标准化为 **规划 → 实现 → 验证 → 发布**。
+
+English version: `README.md`.
+
+## 快速开始：复制 `.cursor/` 到新工程
+
+```bash
+# 复制到目标工程（目标不存在会自动创建）
+scripts/copy-cursor.sh /path/to/target-project
+
+# 强制覆盖目标工程已有的 .cursor/
+scripts/copy-cursor.sh /path/to/target-project --force
+
+# 仅预览，不做改动
+scripts/copy-cursor.sh /path/to/target-project --dry-run
+```
+
+## Cursor 规则（角色）
+这些角色规则用于约束 AI 的行为边界与交付质量。
+
+- **`planner`**：把需求拆成可执行的 `IMPLEMENTATION_PLAN.md`（步骤、验收标准、风险、回滚、测试计划）。未收到 `ACT` 前不允许改代码。
+- **`implementer`**：在收到 `ACT` 后严格按 `IMPLEMENTATION_PLAN.md` 落地高质量代码（最小变更、测试、客观验收）。
+- **`verifier`**：对照计划逐条验收，输出 Pass/Fail/Blocked，并给出证据与缺口。
+- **`debugger`**：证据驱动定位根因，给出最小修复与可复现验证步骤。
+- **`test-runner`**：选择并运行“最小但充分”的测试集合，汇总结果并将失败映射到改动点。
+- **`security-auditor`**：轻量安全审计（鉴权、输入校验、敏感数据、依赖风险）并输出可执行修复清单。
+- **`code-reviewer`**：高信号审查（正确性、契约、风险、安全、性能、可维护性、与计划对齐）。
+
+### 交付与发布相关
+- **`pr-author`**：生成高质量 PR 文案（标题、摘要、测试计划、风险、回滚、截图/演示）。
+- **`release-manager`**：上线/灰度/迁移/开关/监控/回滚方案，保证可安全发布。
+
+### 工程与代码结构相关
+- **`refactorer`**：专注“行为不变”的结构重构；先加护栏测试，小步推进、可回滚。
+
+### 前后端常用角色
+- **`frontend-engineer`**：前端实现与体验质量（a11y、性能、一致性、可验证的 UI 交付）。
+- **`backend-engineer`**：后端实现与可靠性（API 契约、鉴权、幂等、可观测性）。
+- **`api-designer`**：接口契约设计（schema、错误语义、版本化/兼容/迁移、示例）。
+- **`ux-reviewer`**：可用性与交互审查（反馈、错误态、表单、边界场景、a11y）。
+- **`qa`**：手工用例与回归清单（关键路径、风险项、边界条件、可复现步骤）。
+
+## 推荐工作流
+1. 先用 **`planner`** 产出 `IMPLEMENTATION_PLAN.md`。
+2. 说 **`ACT`**，允许 **`implementer`** 开始写代码。
+3. 需要时用 **`api-designer`** / **`frontend-engineer`** / **`backend-engineer`** 保持契约与体验一致。
+4. 上线前用 **`test-runner`**、**`qa`**、**`code-reviewer`**、**`security-auditor`**、**`verifier`** 做验证闭环。
+5. 用 **`release-manager`** 产出发布与回滚方案，并由 **`pr-author`** 完成 PR 文案。
+
+## Cursor Hooks（流程闸门与提醒）
+本仓库在 `.cursor/hooks.json` 提供了项目级 hooks，让流程更像“流水线”。
+
+- **Plan Gate（规划闸门）**：在没有 `IMPLEMENTATION_PLAN.md` 时，对非文档/非 `.cursor/` 的编辑会弹出确认（引导先用 `planner`）。
+- **Step Checkpoint（步骤检查点）**：当计划存在时，在编辑后提醒补齐“验收证据 + 回滚点 + 最小测试集”。
+- **Shell Safety（命令安全提醒）**：对高风险/改状态命令（如装依赖、force push、`rm -rf`）弹出确认。
+- **Session Start（会话开始提示）**：会话开始时输出一段快速工作流提示。
+
+说明：
+- 这些 hooks **尽量轻量、默认不强制阻断**（以 ask-to-proceed 为主）。
+- 脚本位于 `.cursor/hooks/*.py`。
+
+## 角色如何串联（Role Orchestration）
+把 `IMPLEMENTATION_PLAN.md` 当作唯一“工单主线”：大多数角色要么**产出它**、要么**按它实现**、要么**对照它验证**。
+
+### 默认主线（最常用）
+- **`planner`** → 产出 `IMPLEMENTATION_PLAN.md`（步骤/验收/风险/回滚/测试计划）
+- 你说 **`ACT`**
+- **`implementer`** → 按 Step 逐个实现（每步可验收、可回滚）
+- **`test-runner`** → 跑最小充分测试集，并把失败映射到改动点
+- **`code-reviewer`** → 正确性/契约/风险审查
+- **`security-auditor`** → 鉴权/输入/敏感数据/依赖风险检查
+- **`verifier`** → 对照验收标准给 Pass/Fail/Blocked（附证据）
+- **`pr-author`** → 输出 PR 标题/正文（摘要、测试计划、风险、回滚、截图/演示）
+- **`release-manager`** → 输出灰度/迁移/开关/监控/回滚说明（需要上线时）
+
+### 前后端“插槽”
+- **接口敏感改动**：`api-designer` →（必要时更新计划）→ `backend-engineer` / `frontend-engineer`
+- **体验敏感改动**：`ux-reviewer` 可在实现前做预检、实现后做复核
+- **更多手工覆盖**：`qa` 把验收标准与风险项转成回归清单（和 `test-runner` 配合）
+
+### 出问题时（故障支线）
+`debugger`（复现→证据→根因→最小修复→验证）→ 回到 `test-runner` → `verifier`。
+
+### 重构支线
+`refactorer`（先护栏→小步重构→持续验证）→ `test-runner` / `code-reviewer` / `verifier`。
+
+### 可直接复制的提示词
+- “用 `planner` 产出 `IMPLEMENTATION_PLAN.md`，完成后等我说 `ACT`。”
+- “ACT：按计划从 Step 1 开始实现；每步完成后给出验收证据与回滚点。”
+- “跑 `test-runner`，把失败映射到具体改动并给最小修复建议。”
+- “用 `verifier` 对照验收标准输出 Pass/Fail/Blocked，并附证据。”
+- “用 `pr-author` 生成 PR 标题和正文；如要上线，再用 `release-manager` 输出 rollout/rollback。”
+

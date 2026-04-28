@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": ".cursor/hooks/session-start.py",
+        "timeout": 5
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": ".cursor/hooks/plan-gate.py",
+        "matcher": "ApplyPatch|Delete",
+        "timeout": 5,
+        "failClosed": false
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": ".cursor/hooks/step-checkpoint.py",
+        "matcher": "ApplyPatch",
+        "timeout": 5
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": ".cursor/hooks/shell-safety.py",
+        "matcher": "rm\\s+-rf|git\\s+push\\s+--force|npm\\s+install|pnpm\\s+add|yarn\\s+add|pip\\s+install",
+        "timeout": 5,
+        "failClosed": false
+      }
+    ]
+  }
+}
+
