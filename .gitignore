@@ -1,0 +1,58 @@
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editors / IDE (local)
+*.swp
+*.swo
+*~
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Python
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Node (if added later)
+node_modules/
+npm-debug.log*
+yarn-error.log*
+dist/
+build/
+.next/
+.turbo/
+
+# Scan / analysis outputs
+*.json.tmp
+/tmp/
+analysis_out/
+code_health_analysis/
+shitcode-scan*.json
+/tmp/scan.json
+
+# Logs & local scratch
+*.log
+*.tmp
+*.bak
+.cache/
+
+# Secrets / credentials
+*.pem
+*.key
+credentials.json
+secrets.json

@@ -7,7 +7,7 @@ shitcode_scorer.py —— 多语言屎山代码扫描引擎 (Multi-language Tech
 并产出可定位到 文件 + 函数(带行号) 的"最烂代码排行榜".
 
 用法:
-    python3 shitcode_scorer.py <repo_path> [--lang py3,go,java,rust,cpp] [--top 20] [--json out.json]
+    python3 shitcode_scorer.py <repo_path> [--lang py3,go,java,rust,cpp,js,sql] [--top 20] [--json out.json]
 
 设计目标:
   1. 可复用: 换一个 <repo_path> 就能评估别的工程, 自动按扩展名识别语言.
@@ -22,7 +22,7 @@ shitcode_scorer.py —— 多语言屎山代码扫描引擎 (Multi-language Tech
   SIZE 体量          —— 单文件行数分布、超大文件占比
   CPX  复杂度        —— 圈复杂度、最大嵌套深度、超长函数占比 (逐函数解析, 屎山核心)
   GOV  工程治理      —— 测试/CI/依赖声明/README 缺失(按语言判定)
-  ORG  组织结构      —— 人名目录、嵌套 .git、tmp/sandbox 散落
+  ORG  组织结构      —— 逗号目录、嵌套 .git、tmp/sandbox 散落; 人名目录仅数仓模式计入
   DOC  可维护性      —— 注释率异常
   LEG  语言遗留/EOL  —— python2-isms、各语言废弃 API (老代码腐坏信号)
 
@@ -76,7 +76,7 @@ LANGUAGE_PROFILES = {
         ),
         "comment_style": "# ... / \"\"\"docstring\"\"\"",
     },
-    # python2 与 python3 共用扩展名; 靠 legacy 命中率 + shebang 在分析阶段区分.
+    # python2 与 python3 共用 .py; py2-isms 由 legacy_re 计入 LEG / [py2遗留] 标签(无独立语言档案).
     "go": {
         "exts": {"go"},
         "line_comment": ("//",),
@@ -84,7 +84,7 @@ LANGUAGE_PROFILES = {
         "string_delims": ('"', "'", "`"),
         "nesting": "brace",
         "func_re": re.compile(r"^\s*func\s+(\([^)]*\)\s*)?[A-Za-z_]\w*\s*\("),
-        "decision_kw": re.compile(r"\b(if|for|case|&&|\|\|)\b|&&|\|\|"),
+        "decision_kw": re.compile(r"\b(if|for|case)\b|&&|\|\|"),
         "manifests": ["go.mod", "go.sum", "Gopkg.toml", "glide.yaml"],
         "test_signal": ("_test", re.compile(r"func\s+(Test|Benchmark|Fuzz)\w*\s*\(|\"testing\"")),
         # 旧 io/ioutil (Go1.16 废弃)、golang.org/x/net/context (应用标准库 context)
@@ -102,7 +102,7 @@ LANGUAGE_PROFILES = {
             r"^\s*(public|private|protected|static|final|synchronized|abstract|default|native|\s)*"
             r"[A-Za-z_][\w<>\[\],.\s]*\s+[A-Za-z_]\w*\s*\([^;]*\)\s*(throws[\w\s,.]*)?\{?\s*$"
         ),
-        "decision_kw": re.compile(r"\b(if|for|while|case|catch|&&|\|\|)\b|&&|\|\||\?(?=[^:]*:)"),
+        "decision_kw": re.compile(r"\b(if|for|while|case|catch)\b|&&|\|\||\?(?=[^:]*:)"),
         "manifests": ["pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", "ivy.xml"],
         "test_signal": ("test", re.compile(r"@Test|import\s+org\.junit|import\s+org\.testng")),
         # 老容器/线程 API、Date 弃用构造、Runtime.exec
@@ -116,7 +116,7 @@ LANGUAGE_PROFILES = {
         "string_delims": ('"',),
         "nesting": "brace",
         "func_re": re.compile(r"^\s*(pub\s+)?(async\s+)?(unsafe\s+)?fn\s+[A-Za-z_]\w*\s*[(<]"),
-        "decision_kw": re.compile(r"\b(if|for|while|match|=>|&&|\|\|)\b|&&|\|\||=>"),
+        "decision_kw": re.compile(r"\b(if|for|while|match)\b|&&|\|\||=>"),
         "manifests": ["Cargo.toml", "Cargo.lock"],
         "test_signal": ("test", re.compile(r"#\[test\]|#\[cfg\(test\)\]|#\[tokio::test\]")),
         # try! 宏(已弃, 用 ?)、std::mem::uninitialized(已弃)
@@ -124,7 +124,7 @@ LANGUAGE_PROFILES = {
         "comment_style": "// ... /* ... */ /// doc",
     },
     "cpp": {
-        "exts": {"cpp", "cc", "cxx", "c", "hpp", "hh", "hxx", "h", " h", "cu"},
+        "exts": {"cpp", "cc", "cxx", "c", "hpp", "hh", "hxx", "h", "cu"},
         "line_comment": ("//",),
         "block_comment": [("/*", "*/")],
         "string_delims": ('"', "'"),
@@ -133,7 +133,7 @@ LANGUAGE_PROFILES = {
         "func_re": re.compile(
             r"^\s*[A-Za-z_][\w:<>,\*&\s]*\s+[A-Za-z_]\w*\s*\([^;{]*\)\s*(const)?\s*(noexcept)?\s*\{?\s*$"
         ),
-        "decision_kw": re.compile(r"\b(if|for|while|case|catch|&&|\|\|)\b|&&|\|\||\?(?=[^:]*:)"),
+        "decision_kw": re.compile(r"\b(if|for|while|case|catch)\b|&&|\|\||\?(?=[^:]*:)"),
         "manifests": ["CMakeLists.txt", "Makefile", "makefile", "configure.ac", "meson.build", "conanfile.txt"],
         "test_signal": ("test", re.compile(r"TEST(_F|_P)?\s*\(|CATCH_|BOOST_AUTO_TEST|#include\s*<gtest")),
         # C 时代危险/废弃函数
@@ -150,7 +150,7 @@ LANGUAGE_PROFILES = {
             r"^\s*(export\s+)?(default\s+)?(async\s+)?function\s*\*?\s*[A-Za-z_$]?\w*\s*\("
             r"|^\s*(export\s+)?(const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*(async\s+)?\([^)]*\)\s*=>"
         ),
-        "decision_kw": re.compile(r"\b(if|for|while|case|catch|&&|\|\||\?\?)\b|&&|\|\||\?\?|\?(?=[^:]*:)"),
+        "decision_kw": re.compile(r"\b(if|for|while|case|catch)\b|&&|\|\||\?\?|\?(?=[^:]*:)"),
         "manifests": ["package.json", "tsconfig.json", "yarn.lock", "pnpm-lock.yaml"],
         "test_signal": ("test", re.compile(r"\b(describe|it|test|expect)\s*\(|from\s+['\"](jest|vitest|mocha)")),
         "legacy_re": re.compile(r"\bvar\s+\w+\s*=|==(?!=)|!=(?!=)|\bnew\s+Array\(|\bnew\s+Object\("),
@@ -1094,7 +1094,8 @@ def main():
     ap = argparse.ArgumentParser(description="多语言屎山代码扫描引擎 (零依赖)")
     ap.add_argument("repo", help="待评估仓库路径")
     ap.add_argument("--lang", default="",
-                    help="限定语言(逗号分隔): py3,py2,go,java,rust,cpp,js,sql. 默认全部自动识别")
+                    help="限定语言(逗号分隔): py3,go,java,rust,cpp,js,sql. "
+                         "py/py2/py3 均扫 .py(无独立 py2 过滤; py2-isms 由 LEG 检测). 默认全部")
     ap.add_argument("--top", type=int, default=20, help="排行榜条数(默认 20)")
     ap.add_argument("--json", help="将结果写入 JSON 文件")
     ap.add_argument("--warehouse", choices=["auto", "on", "off"], default="auto",
