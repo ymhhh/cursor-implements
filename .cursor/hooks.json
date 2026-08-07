@@ -28,6 +28,12 @@
         "matcher": "rm\\s+-rf|git\\s+push\\s+--force|npm\\s+install|pnpm\\s+add|yarn\\s+add|pip\\s+install",
         "timeout": 5,
         "failClosed": false
+      },
+      {
+        "command": "python3 .cursor/hooks/go-fmt-pre-commit.py",
+        "matcher": "git\\s+commit",
+        "timeout": 30,
+        "failClosed": true
       }
     ],
     "beforeSubmitPrompt": [

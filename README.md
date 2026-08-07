@@ -2,7 +2,7 @@
 
 Base Cursor “implements” repo for agentic coding workflows.
 
-中文文档见 `README.zh-CN.md`.
+Chinese docs: `README.zh-CN.md`.
 
 ## Quickstart: copy `.cursor/` into a new project
 
@@ -48,8 +48,8 @@ Project skills live under `.cursor/skills/` and travel with `scripts/copy-cursor
 
 | Skill | Path | When to use |
 |-------|------|-------------|
-| **`git-commit`** | `.cursor/skills/git-commit/` | Conventional commits: analyze diff, stage intelligently, write the message. Triggered by “commit” / “提交代码” (also via Commit Skill Injector hook). |
-| **`shitcode-scan`** | `.cursor/skills/shitcode-scan/` | Quantify tech debt / code smells (8 dimensions + worst files/functions with `path:line`). Triggered by “屎山” / “tech debt” / “code smell” / “哪些文件最该重构”. |
+| **`git-commit`** | `.cursor/skills/git-commit/` | Conventional commits: analyze diff, stage intelligently, write the message. Triggered by “commit” / “commit code” (also via Commit Skill Injector hook; Chinese “提交代码” works too). |
+| **`shitcode-scan`** | `.cursor/skills/shitcode-scan/` | Quantify tech debt / code smells (8 dimensions + worst files/functions with `path:line`). Triggered by “tech debt” / “code smell” / “which files should we refactor” (Chinese triggers like “屎山” work too). |
 
 ```bash
 # Example: scan a repo for tech debt (run from the skill directory, or pass the script path)
@@ -62,12 +62,14 @@ This repo includes project-level hooks in `.cursor/hooks.json` to make the workf
 - **Plan Gate** (`preToolUse` on edits): if there is no `IMPLEMENTATION_PLAN.md`, edits to non-doc/non-cursor files will ask for confirmation (nudges planner-first).
 - **Step Checkpoint** (`postToolUse` after edits): when a plan exists, reminds to capture acceptance evidence + rollback notes + run minimal tests.
 - **Shell Safety** (`beforeShellExecution` on risky commands): asks confirmation for destructive/state-changing commands (e.g. dependency installs, force push).
+- **Go Fmt Pre-Commit** (`beforeShellExecution` on `git commit`): if staged `*.go` files are not `gofmt`-clean, runs `gofmt -w`, re-stages them, then allows the commit; denies if `gofmt` is missing or fails.
 - **Session Start** (`sessionStart`): prints a short workflow quickstart.
-- **Commit Skill Injector** (`beforeSubmitPrompt`): when the user says “commit code” / “提交代码”, injects a note to follow `.cursor/skills/git-commit/SKILL.md`.
+- **Commit Skill Injector** (`beforeSubmitPrompt`): when the user asks to commit code (including Chinese “提交代码”), injects a note to follow `.cursor/skills/git-commit/SKILL.md`.
 
 Notes:
-- Hooks are designed to be **lightweight and mostly non-blocking** (ask-to-proceed).
+- Hooks are designed to be **lightweight and mostly non-blocking** (ask-to-proceed), except quality gates like Go fmt that may **deny**.
 - Hook scripts live in `.cursor/hooks/*.py`.
+- Go fmt hook requires `gofmt` on `PATH` (Go toolchain).
 
 ## Role Orchestration (How to chain roles)
 Treat `IMPLEMENTATION_PLAN.md` as the single “work order”. Most roles either **produce it**, **execute it**, or **verify against it**.
@@ -100,5 +102,5 @@ Treat `IMPLEMENTATION_PLAN.md` as the single “work order”. Most roles either
 - “Run `test-runner`, map failures to specific changes, and propose the smallest fix.”
 - “Use `verifier` to verdict Pass/Fail/Blocked against acceptance criteria, with evidence.”
 - “Use `pr-author` to draft the PR title/body; if shipping, use `release-manager` for rollout/rollback.”
-- “提交代码 / commit these changes” → follow `git-commit` skill.
-- “扫一下这个仓库的屎山 / 哪些文件最该重构” → follow `shitcode-scan` skill.
+- “Commit these changes” → follow `git-commit` skill.
+- “Scan this repo for tech debt / which files should we refactor first?” → follow `shitcode-scan` skill.

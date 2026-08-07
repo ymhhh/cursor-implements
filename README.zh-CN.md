@@ -68,12 +68,14 @@ python3 .cursor/skills/shitcode-scan/scripts/shitcode_scorer.py /path/to/repo --
 - **Plan Gate（规划闸门）**：在没有 `IMPLEMENTATION_PLAN.md` 时，对非文档/非 `.cursor/` 的编辑会弹出确认（引导先用 `planner`）。
 - **Step Checkpoint（步骤检查点）**：当计划存在时，在编辑后提醒补齐“验收证据 + 回滚点 + 最小测试集”。
 - **Shell Safety（命令安全提醒）**：对高风险/改状态命令（如装依赖、force push、`rm -rf`）弹出确认。
+- **Go Fmt Pre-Commit（Go 提交前格式化）**：在 `git commit` 前检查暂存区 `*.go`；未通过 `gofmt` 的文件会自动 `gofmt -w` 并重新 `git add`，然后放行；若缺少 `gofmt` 或格式化失败则 **deny**。
 - **Session Start（会话开始提示）**：会话开始时输出一段快速工作流提示。
 - **Commit Skill Injector（提交技能注入）**：当用户提到“提交代码 / commit code”等关键词时，自动注入提示，要求遵循 `.cursor/skills/git-commit/SKILL.md` 的提交流程。
 
 说明：
-- 这些 hooks **尽量轻量、默认不强制阻断**（以 ask-to-proceed 为主）。
+- 这些 hooks **尽量轻量、默认不强制阻断**（以 ask-to-proceed 为主）；Go fmt 这类质量闸门可能 **deny**。
 - 脚本位于 `.cursor/hooks/*.py`。
+- Go fmt hook 依赖 `PATH` 上的 `gofmt`（Go 工具链）。
 
 ## 角色如何串联（Role Orchestration）
 把 `IMPLEMENTATION_PLAN.md` 当作唯一“工单主线”：大多数角色要么**产出它**、要么**按它实现**、要么**对照它验证**。
