@@ -63,3 +63,10 @@ alwaysApply: false
 - **要写代码**：必须先有 `IMPLEMENTATION_PLAN.md` 且用户说了 `ACT`
 - **测试失败/线上报错**：`debugger` → 修复 → `test-runner` → `verifier`
 - **要上线/有迁移/有开关**：`release-manager`
+- **开 PR**：`pr-author` 起草文案 → `create-pr` skill 执行 `gh pr create`
+
+## 角色边界（RACI 摘要）
+完整表见仓库根目录 `AGENTS.md`。
+- **implementer**：默认执行者；`frontend-engineer` / `backend-engineer` 是领域插槽。
+- **code-reviewer**：正确性/可维护性；**security-auditor**：鉴权/敏感数据/漏洞模式；**qa**：可复现手工清单。
+- **verifier**：对照计划给出 Pass/Fail/Blocked（需要证据）。

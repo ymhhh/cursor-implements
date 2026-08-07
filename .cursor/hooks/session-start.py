@@ -8,11 +8,12 @@ def main() -> int:
     _ = sys.stdin.read()  # not used for now; keep for forward-compat
 
     msg = (
-        "Workflow quickstart:\n"
-        "- Use `planner` to create IMPLEMENTATION_PLAN.md, then wait for user `ACT`.\n"
+        "Workflow quickstart (see AGENTS.md):\n"
+        "- Use `planner` to create IMPLEMENTATION_PLAN.md "
+        "(template: templates/IMPLEMENTATION_PLAN.md), then wait for user `ACT`.\n"
         "- After `ACT`, `implementer` executes plan step-by-step.\n"
         "- Validate with `test-runner`, `code-reviewer`, `security-auditor`, `verifier`.\n"
-        "- Wrap up with `pr-author`, and `release-manager` when shipping.\n"
+        "- Wrap up with `pr-author` / `create-pr` skill, and `release-manager` when shipping.\n"
     )
 
     sys.stdout.write(json.dumps({"additional_context": msg}))

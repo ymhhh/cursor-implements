@@ -1,0 +1,36 @@
+name: Kit smoke
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  hooks-and-copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Hook unit tests
+        run: python -m unittest discover -s tests -v
+      - name: copy-cursor dry-run
+        run: bash scripts/copy-cursor.sh /tmp/kit-smoke-target --dry-run
+      - name: copy-cursor force + skip-go-fmt
+        run: |
+          bash scripts/copy-cursor.sh /tmp/kit-smoke-target --force --skip-go-fmt
+          test -d /tmp/kit-smoke-target/.cursor
+          test -f /tmp/kit-smoke-target/AGENTS.md
+          test -f /tmp/kit-smoke-target/templates/IMPLEMENTATION_PLAN.md
+          ! test -f /tmp/kit-smoke-target/.cursor/hooks/go-fmt-pre-commit.py
+          if find /tmp/kit-smoke-target/.cursor -type d -name __pycache__ | grep -q .; then
+            echo "unexpected __pycache__ in copy" >&2
+            exit 1
+          fi
+          test -x /tmp/kit-smoke-target/.cursor/hooks/plan-gate.py
+          ! grep -q go-fmt-pre-commit /tmp/kit-smoke-target/.cursor/hooks.json
+      - name: copy-cursor merge
+        run: |
+          bash scripts/copy-cursor.sh /tmp/kit-smoke-target --merge --skip-go-fmt
+          test -f /tmp/kit-smoke-target/.cursor/hooks/plan-gate.py
+          ! test -f /tmp/kit-smoke-target/.cursor/hooks/go-fmt-pre-commit.py

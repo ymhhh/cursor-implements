@@ -1,45 +1,32 @@
 #!/usr/bin/env python3
+"""preToolUse: nudge planner-first when editing non-allowlisted paths without a plan."""
+from __future__ import annotations
+
 import json
 import os
-import re
 import sys
 from typing import Any
 
+_HOOKS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _HOOKS_DIR not in sys.path:
+    sys.path.insert(0, _HOOKS_DIR)
 
-ALLOWLIST_PATH_RE = re.compile(
-    r"^("
-    r"\.cursor/|"
-    r"README(\..+)?$|"
-    r"IMPLEMENTATION_PLAN\.md$|"
-    r"README\.zh-CN\.md$"
-    r")"
+from _common import (  # noqa: E402
+    event_cwd,
+    extract_paths,
+    is_allowlisted_path,
+    normalize_rel_path,
+    plan_exists,
 )
 
 
-def _extract_paths(payload: dict[str, Any]) -> list[str]:
-    # Best-effort: Cursor may pass tool input in different shapes.
-    paths: list[str] = []
-
-    # Common keys we might see.
-    for key in ("path", "filePath", "filepath", "target_file", "targetPath"):
-        val = payload.get(key)
-        if isinstance(val, str) and val:
-            paths.append(val)
-
-    # ApplyPatch: patch text might include "Update File: <abs path>" lines.
-    patch_text = payload.get("patch")
-    if isinstance(patch_text, str) and patch_text:
-        for m in re.finditer(r"^\*\*\* (?:Add|Update) File:\s+(.+)$", patch_text, re.M):
-            paths.append(m.group(1).strip())
-
-    # De-dup while keeping order.
-    seen = set()
-    uniq: list[str] = []
-    for p in paths:
-        if p not in seen:
-            uniq.append(p)
-            seen.add(p)
-    return uniq
+def _tool_input(event: dict[str, Any]) -> dict[str, Any]:
+    for key in ("input", "tool_input", "arguments", "args"):
+        val = event.get(key)
+        if isinstance(val, dict):
+            return val
+    # Some payloads put path at the top level.
+    return event if isinstance(event, dict) else {}
 
 
 def main() -> int:
@@ -50,29 +37,21 @@ def main() -> int:
         # Fail open: do not block tool use if hook can't parse input.
         return 0
 
-    tool_input = event.get("input") if isinstance(event.get("input"), dict) else {}
-    paths = _extract_paths(tool_input)
+    if not isinstance(event, dict):
+        return 0
 
-    # If no plan exists yet, and this edit touches non-allowlisted paths,
-    # we request confirmation (ask), nudging to use planner first.
-    plan_exists = os.path.exists("IMPLEMENTATION_PLAN.md")
+    tool_input = _tool_input(event)
+    paths = extract_paths(tool_input)
+    cwd = event_cwd(event)
 
     touches_non_allowlisted = False
     for p in paths:
-        rel = p
-        if os.path.isabs(rel):
-            # Convert absolute paths under repo to repo-relative if possible.
-            cwd = os.path.abspath(os.getcwd())
-            try:
-                rel = os.path.relpath(p, cwd)
-            except Exception:
-                rel = p
-        rel = rel.replace("\\", "/")
-        if not ALLOWLIST_PATH_RE.search(rel):
+        rel = normalize_rel_path(p, cwd)
+        if not is_allowlisted_path(rel):
             touches_non_allowlisted = True
             break
 
-    if (not plan_exists) and touches_non_allowlisted:
+    if (not plan_exists(event)) and touches_non_allowlisted:
         sys.stdout.write(
             json.dumps(
                 {
@@ -82,7 +61,10 @@ def main() -> int:
                         "`planner` → (you say) `ACT` → `implementer`. "
                         "Proceed with code changes anyway?"
                     ),
-                    "agent_message": "Plan gate hook: suggest creating IMPLEMENTATION_PLAN.md before editing code.",
+                    "agent_message": (
+                        "Plan gate hook: suggest creating IMPLEMENTATION_PLAN.md "
+                        "before editing code."
+                    ),
                 }
             )
         )
@@ -94,4 +76,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

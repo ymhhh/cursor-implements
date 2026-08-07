@@ -1,0 +1,16 @@
+---
+name: workflow-bootstrap
+description: Always-on pointer to planner→ACT→implementer workflow and AGENTS.md.
+globs:
+alwaysApply: true
+---
+
+# Workflow bootstrap
+
+Follow the kit entrypoint [`AGENTS.md`](../../AGENTS.md) (copied with this kit).
+
+Default mainline: **`planner`** → `IMPLEMENTATION_PLAN.md` → user says **`ACT`** → **`implementer`** → validate (`test-runner` / `code-reviewer` / `security-auditor` / `verifier`) → **`pr-author`** / **`release-manager`**.
+
+- Do not change business code before `ACT` when a plan is required.
+- Prefer `@orchestrator` for role chaining prompts; use FE/BE specialist roles as slots.
+- Commit / PR / tech-debt: see skills under `.cursor/skills/`.

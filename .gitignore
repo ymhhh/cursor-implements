@@ -27,6 +27,18 @@ venv/
 .env
 .env.*
 !.env.example
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.hypothesis/
+
+# Local agent / plan scratch at repo root (keep templates/)
+/IMPLEMENTATION_PLAN.md
+*.canvas.tsx
 
 # Node (if added later)
 node_modules/

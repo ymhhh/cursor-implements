@@ -10,7 +10,7 @@
     "preToolUse": [
       {
         "command": ".cursor/hooks/plan-gate.py",
-        "matcher": "ApplyPatch|Delete",
+        "matcher": "Write|StrReplace|Delete",
         "timeout": 5,
         "failClosed": false
       }
@@ -18,21 +18,33 @@
     "postToolUse": [
       {
         "command": ".cursor/hooks/step-checkpoint.py",
-        "matcher": "ApplyPatch",
+        "matcher": "Write|StrReplace|Delete",
+        "timeout": 5
+      }
+    ],
+    "afterFileEdit": [
+      {
+        "command": ".cursor/hooks/step-checkpoint.py",
         "timeout": 5
       }
     ],
     "beforeShellExecution": [
       {
         "command": ".cursor/hooks/shell-safety.py",
-        "matcher": "rm\\s+-rf|git\\s+push\\s+--force|npm\\s+install|pnpm\\s+add|yarn\\s+add|pip\\s+install",
+        "matcher": "rm\\s+-rf|git\\s+push\\s+--force|git\\s+reset\\s+--hard|git\\s+clean\\s+-fd|npm\\s+install|pnpm\\s+add|yarn\\s+add|bun\\s+add|pip\\s+install|poetry\\s+add|cargo\\s+add|go\\s+get",
         "timeout": 5,
         "failClosed": false
       },
       {
-        "command": "python3 .cursor/hooks/go-fmt-pre-commit.py",
+        "command": ".cursor/hooks/go-fmt-pre-commit.py",
         "matcher": "git\\s+commit",
         "timeout": 30,
+        "failClosed": true
+      },
+      {
+        "command": ".cursor/hooks/secrets-pre-commit.py",
+        "matcher": "git\\s+commit",
+        "timeout": 10,
         "failClosed": true
       }
     ],
@@ -42,8 +54,19 @@
         "matcher": "UserPromptSubmit",
         "timeout": 5,
         "failClosed": false
+      },
+      {
+        "command": ".cursor/hooks/act-plan-detector.py",
+        "matcher": "UserPromptSubmit",
+        "timeout": 5,
+        "failClosed": false
+      }
+    ],
+    "stop": [
+      {
+        "command": ".cursor/hooks/verifier-stop-nudge.py",
+        "timeout": 5
       }
     ]
   }
 }
-
