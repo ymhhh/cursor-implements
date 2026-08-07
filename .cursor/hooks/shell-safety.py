@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import re
 import sys
-from typing import Any
 
 # Destructive / hard-to-undo (matcher already filters; keep script-side severity).
 HIGH_RISK_RE = re.compile(

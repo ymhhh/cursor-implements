@@ -1,0 +1,25 @@
+[MAIN]
+jobs=0
+py-version=3.10
+
+[MESSAGES CONTROL]
+# Hooks are small stdin/stdout scripts with intentional fail-open Exception
+# handlers and late imports after sys.path bootstrap. Keep signal high.
+disable=
+    import-error,
+    invalid-name,
+    missing-module-docstring,
+    missing-function-docstring,
+    missing-class-docstring,
+    wrong-import-position,
+    broad-exception-caught,
+    duplicate-code,
+    too-many-return-statements,
+    trailing-newlines
+
+[REPORTS]
+score=yes
+fail-under=9.0
+
+[FORMAT]
+max-line-length=100

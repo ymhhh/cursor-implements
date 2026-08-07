@@ -8,6 +8,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.10", "3.11", "3.12"]
     steps:
@@ -22,4 +23,4 @@ jobs:
         pip install pylint
     - name: Analysing hook scripts with pylint
       run: |
-        pylint --disable=import-error $(git ls-files '.cursor/hooks/*.py')
+        pylint --rcfile=.pylintrc $(git ls-files '.cursor/hooks/*.py')
