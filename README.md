@@ -43,6 +43,19 @@ This repo ships a small set of role rules under `.cursor/rules/` to standardize 
 4. Use **`test-runner`**, **`qa`**, **`code-reviewer`**, **`security-auditor`**, and **`verifier`** to validate before shipping.
 5. Use **`release-manager`** for rollout/migrations/flags/monitoring and **`pr-author`** to finalize PR content.
 
+## Cursor Skills
+Project skills live under `.cursor/skills/` and travel with `scripts/copy-cursor.sh`.
+
+| Skill | Path | When to use |
+|-------|------|-------------|
+| **`git-commit`** | `.cursor/skills/git-commit/` | Conventional commits: analyze diff, stage intelligently, write the message. Triggered by “commit” / “提交代码” (also via Commit Skill Injector hook). |
+| **`shitcode-scan`** | `.cursor/skills/shitcode-scan/` | Quantify tech debt / code smells (8 dimensions + worst files/functions with `path:line`). Triggered by “屎山” / “tech debt” / “code smell” / “哪些文件最该重构”. |
+
+```bash
+# Example: scan a repo for tech debt (run from the skill directory, or pass the script path)
+python3 .cursor/skills/shitcode-scan/scripts/shitcode_scorer.py /path/to/repo --top 15
+```
+
 ## Cursor Hooks (Workflow gates & reminders)
 This repo includes project-level hooks in `.cursor/hooks.json` to make the workflow more “pipeline-like”.
 
@@ -50,7 +63,7 @@ This repo includes project-level hooks in `.cursor/hooks.json` to make the workf
 - **Step Checkpoint** (`postToolUse` after edits): when a plan exists, reminds to capture acceptance evidence + rollback notes + run minimal tests.
 - **Shell Safety** (`beforeShellExecution` on risky commands): asks confirmation for destructive/state-changing commands (e.g. dependency installs, force push).
 - **Session Start** (`sessionStart`): prints a short workflow quickstart.
-- **Commit Skill Injector** (`beforeSubmitPrompt`): when the user says “commit code” / “提交代码”, injects a note to follow `./.cursor/skills/git-commit/SKILL.md`.
+- **Commit Skill Injector** (`beforeSubmitPrompt`): when the user says “commit code” / “提交代码”, injects a note to follow `.cursor/skills/git-commit/SKILL.md`.
 
 Notes:
 - Hooks are designed to be **lightweight and mostly non-blocking** (ask-to-proceed).
@@ -87,3 +100,5 @@ Treat `IMPLEMENTATION_PLAN.md` as the single “work order”. Most roles either
 - “Run `test-runner`, map failures to specific changes, and propose the smallest fix.”
 - “Use `verifier` to verdict Pass/Fail/Blocked against acceptance criteria, with evidence.”
 - “Use `pr-author` to draft the PR title/body; if shipping, use `release-manager` for rollout/rollback.”
+- “提交代码 / commit these changes” → follow `git-commit` skill.
+- “扫一下这个仓库的屎山 / 哪些文件最该重构” → follow `shitcode-scan` skill.

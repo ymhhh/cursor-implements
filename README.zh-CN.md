@@ -49,6 +49,19 @@ scripts/copy-cursor.sh /path/to/target-project --dry-run
 4. 上线前用 **`test-runner`**、**`qa`**、**`code-reviewer`**、**`security-auditor`**、**`verifier`** 做验证闭环。
 5. 用 **`release-manager`** 产出发布与回滚方案，并由 **`pr-author`** 完成 PR 文案。
 
+## Cursor Skills（技能）
+项目级 skills 位于 `.cursor/skills/`，会随 `scripts/copy-cursor.sh` 一起复制到新工程。
+
+| Skill | 路径 | 何时用 |
+|-------|------|--------|
+| **`git-commit`** | `.cursor/skills/git-commit/` | Conventional Commits：分析 diff、智能暂存、生成提交信息。触发词：“提交代码 / commit”。也会被 Commit Skill Injector hook 自动注入。 |
+| **`shitcode-scan`** | `.cursor/skills/shitcode-scan/` | 量化技术债/坏味道（8 维评分 + 最烂文件/函数榜，带 `path:line`）。触发词：“屎山 / 技术债 / code smell / 哪些文件最该重构”。 |
+
+```bash
+# 示例：扫描仓库技术债（在 skill 目录下执行，或写明脚本路径）
+python3 .cursor/skills/shitcode-scan/scripts/shitcode_scorer.py /path/to/repo --top 15
+```
+
 ## Cursor Hooks（流程闸门与提醒）
 本仓库在 `.cursor/hooks.json` 提供了项目级 hooks，让流程更像“流水线”。
 
@@ -56,7 +69,7 @@ scripts/copy-cursor.sh /path/to/target-project --dry-run
 - **Step Checkpoint（步骤检查点）**：当计划存在时，在编辑后提醒补齐“验收证据 + 回滚点 + 最小测试集”。
 - **Shell Safety（命令安全提醒）**：对高风险/改状态命令（如装依赖、force push、`rm -rf`）弹出确认。
 - **Session Start（会话开始提示）**：会话开始时输出一段快速工作流提示。
-- **Commit Skill Injector（提交技能注入）**：当用户提到“提交代码 / commit code”等关键词时，自动注入提示，要求遵循 `./.cursor/skills/git-commit/SKILL.md` 的提交流程。
+- **Commit Skill Injector（提交技能注入）**：当用户提到“提交代码 / commit code”等关键词时，自动注入提示，要求遵循 `.cursor/skills/git-commit/SKILL.md` 的提交流程。
 
 说明：
 - 这些 hooks **尽量轻量、默认不强制阻断**（以 ask-to-proceed 为主）。
@@ -93,4 +106,6 @@ scripts/copy-cursor.sh /path/to/target-project --dry-run
 - “跑 `test-runner`，把失败映射到具体改动并给最小修复建议。”
 - “用 `verifier` 对照验收标准输出 Pass/Fail/Blocked，并附证据。”
 - “用 `pr-author` 生成 PR 标题和正文；如要上线，再用 `release-manager` 输出 rollout/rollback。”
+- “提交代码 / commit these changes” → 走 `git-commit` skill。
+- “扫一下这个仓库的屎山 / 哪些文件最该重构” → 走 `shitcode-scan` skill。
 
